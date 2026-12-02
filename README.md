@@ -15,7 +15,8 @@ Desde la **3.0** está escrito en **Rust** (Tauri 2 + WebView2, el motor web que
 instalador pesa unos 2,5 MB y la portable unos 8 MB (antes, 86 MB cada uno), y usa menos memoria.
 Las versiones anteriores, hechas con Electron, están en el release
 [Pulso-Electron](https://github.com/devecchianderson12-web/Pulso/releases/tag/pulso-electron) y su
-código en la rama `pulso-electron`. Las copias de la 2.x se actualizan solas a la 3.0.
+código en la rama `pulso-electron`. Para pasar de la 2.x a la 3.0 hay que descargar la 3.0 e instalarla:
+reemplaza a la versión anterior y trae sus ajustes (tema, ícono, opciones). WhatsApp pide escanear el QR una vez.
 
 ## Funciones
 
@@ -53,8 +54,8 @@ nombradas una sola vez en `pulso-rs/web/pulso/core/slots.js`.
 .\scripts\release.ps1 -Version 3.0.1 -Notes "Qué cambió"
 ```
 
-Compila el instalador y la portable, sube el código a `main` con la etiqueta, crea el release con esos
-dos archivos y al final actualiza `updates/latest.yml` (lo que leen las copias de la 2.x para pasarse a
-la versión nueva). Las copias de la 3.x leen los releases directamente.
+Compila el instalador y la portable, sube el código a `main` con la etiqueta y crea el release con esos
+dos archivos. Las copias de la 3.x lo encuentran solas. `updates/latest.yml` queda en la 2.13.3: es el
+aviso que leen las copias de Electron, que no se actualizan a la 3.x por sí solas.
 
 Licencia: GPL-3.0-or-later.

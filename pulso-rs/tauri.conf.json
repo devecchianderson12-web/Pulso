@@ -33,8 +33,7 @@
         "languages": [
           "Spanish"
         ],
-        "displayLanguageSelector": false,
-        "installerHooks": "installer-hooks.nsh"
+        "displayLanguageSelector": false
       }
     }
   }
