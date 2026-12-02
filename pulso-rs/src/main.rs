@@ -6,6 +6,7 @@
 mod dialogs;
 mod icons;
 mod ipc;
+mod migrate;
 mod settings;
 mod state;
 mod system;
@@ -62,6 +63,7 @@ fn main() {
             tray::create(&handle)?;
             icons::apply(&handle);
             updater::start(&handle);
+            migrate::retire_electron(&handle);
             system::set_launch_at_login(shared(&handle).settings().bool("launchAtLogin"));
             Ok(())
         })

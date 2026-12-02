@@ -13,9 +13,10 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 const RELEASES_API: &str = "https://api.github.com/repos/devecchianderson12-web/Pulso/releases?per_page=20";
-/// Release files of this build. The Electron files (Pulso-Setup-x.exe) never match.
-const SETUP_PREFIX: &str = "Pulso-Rust-Setup-";
-const PORTABLE_PREFIX: &str = "Pulso-Rust-Portable-";
+/// Release files: the same names the Electron build used. Its versions (1.x, 2.x) are lower, so
+/// they never count as an update.
+const SETUP_PREFIX: &str = "Pulso-Setup-";
+const PORTABLE_PREFIX: &str = "Pulso-Portable-";
 const NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Clone)]

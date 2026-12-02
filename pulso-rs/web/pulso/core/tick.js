@@ -6,6 +6,7 @@
     addPulsoRows();
     addLookButton();
     watchChat();
+    enableMessageNotifications();
     if (!popoversWatched) popoversWatched = watchPopovers();
   }
 
