@@ -7,14 +7,6 @@ use std::sync::atomic::Ordering;
 use tauri::AppHandle;
 
 const TOGGLES: [&str; 6] = ["closeToTray", "launchAtLogin", "startMinimized", "notificationSound", "flashOnMessage", "spellcheck"];
-pub const SPELL_LANGS: [(&str, &str); 6] = [
-    ("es", "Español"),
-    ("en-US", "Inglés (EE. UU.)"),
-    ("pt-BR", "Portugués (Brasil)"),
-    ("fr", "Francés"),
-    ("de", "Alemán"),
-    ("it", "Italiano"),
-];
 
 fn is_hex(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
@@ -108,13 +100,6 @@ pub fn quit_app(app: AppHandle) {
 }
 
 #[tauri::command]
-pub fn devtools(app: AppHandle) {
-    if let Some(w) = main_window(&app) {
-        w.open_devtools();
-    }
-}
-
-#[tauri::command]
 pub fn page_focus(app: AppHandle) {
     window::show(&app);
 }
@@ -141,8 +126,6 @@ pub fn options(app: AppHandle) -> Value {
     json!({
         "version": app.package_info().version.to_string(),
         "gpu": s.bool("hardwareAcceleration"),
-        "languages": SPELL_LANGS.iter().map(|(c, l)| json!([c, l])).collect::<Vec<_>>(),
-        "activeLanguages": s.get("spellcheckLanguages"),
         "toggles": toggles,
     })
 }
@@ -164,23 +147,6 @@ pub fn set_option(app: AppHandle, key: String, value: bool) {
 #[tauri::command]
 pub fn set_gpu(app: AppHandle, on: bool) {
     set_graphics(&app, on);
-}
-
-#[tauri::command]
-pub fn set_language(app: AppHandle, code: String, on: bool) {
-    if !SPELL_LANGS.iter().any(|(c, _)| *c == code) {
-        return;
-    }
-    {
-        let mut s = shared(&app).settings();
-        let mut list: Vec<Value> = s.get("spellcheckLanguages").as_array().cloned().unwrap_or_default();
-        list.retain(|c| c.as_str() != Some(code.as_str()));
-        if on {
-            list.push(json!(code));
-        }
-        s.set("spellcheckLanguages", Value::Array(list));
-    }
-    crate::webview2::apply_spellcheck(&app);
 }
 
 #[tauri::command]

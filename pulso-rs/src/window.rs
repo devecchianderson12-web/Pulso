@@ -49,7 +49,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let width = num("width").unwrap_or(1200.0).max(640.0);
     let height = num("height").unwrap_or(800.0).max(480.0);
 
-    let baked = json!({ "theme": theme, "sound": sound, "lite": !gpu, "spellcheck": spellcheck, "debug": cfg!(debug_assertions) });
+    let baked = json!({ "theme": theme, "sound": sound, "lite": !gpu, "spellcheck": spellcheck });
     let script = WEB_JS.replace("__PULSO_BAKED__", &baked.to_string());
 
     let mut builder = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::External(WHATSAPP_URL.parse().expect("url")))

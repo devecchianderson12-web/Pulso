@@ -1,6 +1,6 @@
   // ---------- core/slots.js: WhatsApp's regions, named once ----------
   // Themes style these names, never WhatsApp's markup directly: when WhatsApp changes, only this
-  // file changes. SLOTS (below) lists them for the health check.
+  // file changes.
   // Shared pieces of the themes' layouts. WhatsApp's data-testid names are stable, its class names aren't.
   const LIST_BOX = '.two > div:has(> #side)';
   const CHAT_BOX = '.two > div:has(> #main), .two > div:has(> [data-testid="intro-panel"])';
@@ -26,5 +26,3 @@
   const RAIL_ACTIVE_ICON = '[data-testid="navbar-primary-section"] [aria-pressed="true"] svg, [data-testid="navbar-primary-section"] [data-navbar-item-selected="true"] svg';
   const TAB_ON = '[role="tab"][aria-selected="true"]';
   const OUT_BUBBLE = '.message-out [data-testid="msg-container"] > div:first-of-type';
-  const SLOTS = { LIST_BOX, CHAT_BOX, BUBBLE, TAILS, RAIL_ITEM, COMPOSER, WALLPAPER, LOCK, RAIL, LIST_HEADER,
-    CHAT_HEADER, LEFT_DRAWER, MIDDLE_OPEN, ROWS, SELECTED_ROW, RAIL_ACTIVE, TAB_ON, OUT_BUBBLE };

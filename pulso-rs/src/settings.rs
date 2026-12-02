@@ -3,7 +3,7 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
 /// Keys Pulso uses. Anything else in the file is dropped.
-const KEYS: [&str; 15] = [
+const KEYS: [&str; 13] = [
     "bounds",
     "maximized",
     "closeToTray",
@@ -12,13 +12,11 @@ const KEYS: [&str; 15] = [
     "notificationSound",
     "flashOnMessage",
     "spellcheck",
-    "spellcheckLanguages",
     "zoomFactor",
     "hardwareAcceleration",
     "theme",
     "barColor",
     "icon",
-    "lite",
 ];
 
 fn defaults() -> Map<String, Value> {
@@ -31,13 +29,11 @@ fn defaults() -> Map<String, Value> {
         "notificationSound": true,
         "flashOnMessage": true,
         "spellcheck": true,
-        "spellcheckLanguages": ["es", "en-US"],
         "zoomFactor": 1.0,
         "hardwareAcceleration": true,
         "theme": "pulso",
         "barColor": "#0e1413",
         "icon": null,
-        "lite": false,
     }) {
         Value::Object(m) => m,
         _ => Map::new(),

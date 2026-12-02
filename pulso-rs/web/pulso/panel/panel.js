@@ -223,10 +223,6 @@
       for (const [key, label] of TOGGLE_LABELS) {
         box.append(toggleItem(label, o.toggles[key], (on) => window.pulso.set(key, on)));
       }
-      box.append(heading('Idiomas del corrector'));
-      for (const [code, label] of o.languages) {
-        box.append(toggleItem(label, o.activeLanguages.includes(code), (on) => window.pulso.setLanguage(code, on)));
-      }
       box.append(heading('Gráficos'));
       box.append(toggleItem('Aceleración por GPU (reinicia Pulso)', o.gpu, (on) => window.pulso.setGpu(on)));
       box.append(heading('Aplicación'));

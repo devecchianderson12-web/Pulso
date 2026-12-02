@@ -37,16 +37,6 @@ pub fn is_portable() -> bool {
         .unwrap_or(true)
 }
 
-// Debug builds can point at a local test server instead of GitHub.
-fn api_url() -> String {
-    if cfg!(debug_assertions) {
-        if let Ok(url) = std::env::var("PULSO_UPDATE_API") {
-            return url;
-        }
-    }
-    RELEASES_API.to_string()
-}
-
 fn send(app: &AppHandle, state: Value) {
     if let Ok(mut s) = shared(app).update.lock() {
         *s = state.clone();
@@ -62,7 +52,7 @@ fn version_of(text: &str) -> Option<(u64, u64, u64)> {
 
 fn find_latest(portable: bool) -> Result<Option<Found>, String> {
     let prefix = if portable { PORTABLE_PREFIX } else { SETUP_PREFIX };
-    let body: Value = ureq::get(&api_url())
+    let body: Value = ureq::get(RELEASES_API)
         .set("User-Agent", "Pulso")
         .set("Accept", "application/vnd.github+json")
         .timeout(Duration::from_secs(20))

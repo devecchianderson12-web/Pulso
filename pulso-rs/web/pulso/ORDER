@@ -31,5 +31,4 @@ panel/panel.js
 panel/icon-section.js
 core/animations.js
 core/notifications.js
-core/health.js
 core/start.js

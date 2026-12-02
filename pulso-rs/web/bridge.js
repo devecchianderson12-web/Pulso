@@ -29,7 +29,6 @@
   window.pulso = {
     sound: stored('sound', baked.sound ? '1' : '0') === '1',
     lite: baked.lite,
-    debug: Boolean(baked.debug),
     theme: stored('theme', baked.theme),
     focus: () => invoke('page_focus'),
     notified: () => invoke('page_notified'),
@@ -41,7 +40,6 @@
       return invoke('set_option', { key: String(key), value: Boolean(value) });
     },
     setGpu: (on) => invoke('set_gpu', { on: Boolean(on) }),
-    setLanguage: (code, on) => invoke('set_language', { code: String(code), on: Boolean(on) }),
     action: (name) => invoke('page_action', { name: String(name) }),
     saveTheme: (id, color) => {
       store('theme', id);
@@ -70,7 +68,6 @@
     const k = e.key.toLowerCase();
     let run = null;
     if (e.key === 'F11') run = () => invoke('toggle_fullscreen');
-    else if (ctrl && e.shiftKey && k === 'i') run = () => invoke('devtools');
     else if (ctrl && !e.shiftKey && k === 'r') run = () => location.reload();
     else if (ctrl && !e.shiftKey && k === 'w') run = () => invoke('hide_window');
     else if (ctrl && !e.shiftKey && k === 'q') run = () => invoke('quit_app');
