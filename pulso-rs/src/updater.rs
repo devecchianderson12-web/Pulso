@@ -1,5 +1,4 @@
-// Updates from the GitHub releases, shown in page.js's banner with the same states as the Electron
-// build: checking, available, none, progress, installing, error. "Más tarde" keeps a version quiet
+// Updates from the GitHub releases, shown in page.js's banner: checking, available, none, progress, installing, error. "Más tarde" keeps a version quiet
 // until the next launch. The installed copy reinstalls itself silently and reopens; the portable
 // .exe is swapped for the new one. Nothing of the old version is left behind.
 use crate::state::{emit, shared};
@@ -13,8 +12,7 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 const RELEASES_API: &str = "https://api.github.com/repos/devecchianderson12-web/Pulso/releases?per_page=20";
-/// Release files: the same names the Electron build used. Its versions (1.x, 2.x) are lower, so
-/// they never count as an update.
+/// Release files: Pulso-Setup-<version>.exe and Pulso-Portable-<version>.exe.
 const SETUP_PREFIX: &str = "Pulso-Setup-";
 const PORTABLE_PREFIX: &str = "Pulso-Portable-";
 const NO_WINDOW: u32 = 0x0800_0000;

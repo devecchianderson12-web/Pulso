@@ -80,7 +80,7 @@ unsafe fn permissions(core: &ICoreWebView2) {
     let mut token = 0i64;
     let _ = core.add_PermissionRequested(&handler, &mut token);
 
-    // Notifications start allowed, as in the Electron build: WhatsApp never shows its
+    // Notifications start allowed: WhatsApp never shows its
     // "notifications are off" banner.
     let profile = core.cast::<ICoreWebView2_13>().and_then(|c| c.Profile()).and_then(|p| p.cast::<ICoreWebView2Profile4>());
     if let Ok(profile) = profile {

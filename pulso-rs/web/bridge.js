@@ -1,5 +1,5 @@
 // First part of the script Pulso injects into WhatsApp Web. It gives page.js the same window.pulso
-// API the Electron preload provided, backed by Rust commands, and carries Rust's events.
+// API, backed by Rust commands, and carries Rust's events.
 (() => {
   if (location.origin !== 'https://web.whatsapp.com' || window.__pulso) return;
   const invoke = (cmd, args = {}) => window.__TAURI_INTERNALS__.invoke(cmd, args);
@@ -60,11 +60,11 @@
   setSpellcheck(baked.spellcheck);
   window.__pulso.on('spellcheck', setSpellcheck);
 
-  // page.js listens for these as DOM events (as with the Electron preload).
+  // The page listens for these as DOM events.
   window.__pulso.on('lite', (on) => window.dispatchEvent(new CustomEvent('pulso-lite', { detail: on ? '1' : '0' })));
   window.__pulso.on('update', (state) => window.dispatchEvent(new CustomEvent('pulso-update', { detail: JSON.stringify(state) })));
 
-  // Pulso's keyboard shortcuts (the Electron build had them in a hidden menu).
+  // Pulso's keyboard shortcuts.
   document.addEventListener('keydown', (e) => {
     const ctrl = e.ctrlKey && !e.altKey;
     const k = e.key.toLowerCase();

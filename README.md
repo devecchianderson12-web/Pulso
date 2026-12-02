@@ -11,12 +11,8 @@
 Pulso es un cliente de escritorio **no oficial** de WhatsApp para Windows. Ejecuta el cliente oficial de
 **WhatsApp Web** y le agrega integración con Windows y un diseño propio. No está afiliado a WhatsApp ni a Meta.
 
-Desde la **3.0** está escrito en **Rust** (Tauri 2 + WebView2, el motor web que ya trae Windows): el
-instalador pesa unos 2,5 MB y la portable unos 8 MB (antes, 86 MB cada uno), y usa menos memoria.
-Las versiones anteriores, hechas con Electron, están en el release
-[Pulso-Electron](https://github.com/devecchianderson12-web/Pulso/releases/tag/pulso-electron) y su
-código en la rama `pulso-electron`. Para pasar de la 2.x a la 3.0 hay que descargar la 3.0 e instalarla:
-reemplaza a la versión anterior y trae sus ajustes (tema, ícono, opciones). WhatsApp pide escanear el QR una vez.
+Está escrito en **Rust** (Tauri 2 + WebView2, el motor web que ya trae Windows): el instalador pesa
+unos 2,5 MB y la portable unos 8 MB.
 
 ## Funciones
 
@@ -38,7 +34,7 @@ reemplaza a la versión anterior y trae sus ajustes (tema, ícono, opciones). Wh
 ## Desarrollo
 
 Código en `pulso-rs/` (Rust) y `pulso-rs/web/` (lo que corre dentro de WhatsApp Web: temas, panel,
-barra de título). Detalles de la arquitectura en `docs/rust/`.
+barra de título).
 
 ```powershell
 cd pulso-rs
@@ -55,7 +51,6 @@ nombradas una sola vez en `pulso-rs/web/pulso/core/slots.js`.
 ```
 
 Compila el instalador y la portable, sube el código a `main` con la etiqueta y crea el release con esos
-dos archivos. Las copias de la 3.x lo encuentran solas. `updates/latest.yml` queda en la 2.13.3: es el
-aviso que leen las copias de Electron, que no se actualizan a la 3.x por sí solas.
+dos archivos. Las copias instaladas y portables lo encuentran solas.
 
 Licencia: GPL-3.0-or-later.

@@ -1,9 +1,8 @@
-// Pulso's settings: the same keys as the Electron build, in the app's own config folder.
-// On first run they are copied from the Electron build (%APPDATA%\Pulso), which is only read.
+// Pulso's settings, as a JSON file in the app's config folder.
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
-/// Keys still in use. Anything else found in an old file (wallpaper, gpu, gpuSoftware…) is dropped.
+/// Keys Pulso uses. Anything else in the file is dropped.
 const KEYS: [&str; 15] = [
     "bounds",
     "maximized",
@@ -59,35 +58,18 @@ fn read_object(file: &Path) -> Option<Map<String, Value>> {
 }
 
 impl Settings {
-    /// Loads `dir/settings.json`. When it doesn't exist yet, starts from the Electron build's
-    /// settings in `electron_dir` (if any) and also brings its custom icon along.
-    pub fn load(dir: &Path, electron_dir: Option<&Path>) -> (Self, bool) {
+    /// Loads `dir/settings.json`; missing keys take their defaults.
+    pub fn load(dir: &Path) -> Self {
         let file = dir.join("settings.json");
         let mut data = defaults();
-        let mut migrated = false;
-        let saved = read_object(&file).or_else(|| {
-            let old = electron_dir?;
-            let m = read_object(&old.join("settings.json"))?;
-            migrated = true;
-            let _ = std::fs::create_dir_all(dir);
-            let ico = old.join("custom-icon.ico");
-            if ico.exists() {
-                let _ = std::fs::copy(&ico, dir.join("custom-icon.ico"));
-            }
-            Some(m)
-        });
-        if let Some(saved) = saved {
+        if let Some(saved) = read_object(&file) {
             for (k, v) in saved {
                 if KEYS.contains(&k.as_str()) {
                     data.insert(k, v);
                 }
             }
         }
-        let s = Settings { file, data };
-        if migrated {
-            s.save();
-        }
-        (s, migrated)
+        Settings { file, data }
     }
 
     pub fn get(&self, key: &str) -> Value {

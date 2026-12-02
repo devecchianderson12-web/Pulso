@@ -1,7 +1,6 @@
 # Publishes a new version of Pulso (Rust): builds the installer and the portable .exe, pushes the
 # code to main with the tag vX.Y.Z and creates the GitHub release with exactly those two files.
-# Pulso 3.x copies find it there by themselves. Pulso 2.x (Electron) copies are NOT offered it: their
-# feed (updates/latest.yml) stays on 2.13.3, so moving to 3.x is a manual download.
+# Installed and portable copies find it there by themselves.
 #
 #   .\scripts\release.ps1 -Version 3.0.1 -Notes "Qué cambió"
 #
@@ -51,7 +50,7 @@ Invoke-Checked { git push -f origin $Tag } 'git push tag'
 
 Write-Host '4/4 Creando el release'
 if (-not $Notes) { $Notes = "Pulso $Version" }
-$body = "$Notes`n`n**Descargas:** ``Pulso-Setup-$Version.exe`` (instalador, se actualiza solo) o ``Pulso-Portable-$Version.exe`` (portable, también se actualiza sola).`n`nLas versiones hechas con Electron están en el release **Pulso-Electron**."
+$body = "$Notes`n`n**Descargas:** ``Pulso-Setup-$Version.exe`` (instalador, se actualiza solo) o ``Pulso-Portable-$Version.exe`` (portable, también se actualiza sola)."
 gh release view $Tag -R $Repo *> $null
 if ($LASTEXITCODE -eq 0) {
   Invoke-Checked { gh release upload $Tag $setup $portable -R $Repo --clobber } 'gh release upload'

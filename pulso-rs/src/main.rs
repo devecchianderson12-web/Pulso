@@ -1,12 +1,11 @@
 // Pulso in Rust: one frameless window with a single WebView2 running WhatsApp Web. The script in
 // web/ (plus the shared page.js) draws the title bar, themes, panels and banner inside the page;
-// this process provides everything the Electron main process did. See docs/rust/02-arquitectura.md.
+// this process handles everything that touches Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod dialogs;
 mod icons;
 mod ipc;
-mod migrate;
 mod settings;
 mod state;
 mod system;
@@ -50,9 +49,7 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             let data_dir = app.path().app_config_dir()?;
-            // The Electron build's folder (%APPDATA%\Pulso), read once to bring its settings over.
-            let electron_dir = app.path().config_dir().ok().map(|d| d.join("Pulso"));
-            let (settings, _migrated) = settings::Settings::load(&data_dir, electron_dir.as_deref());
+            let settings = settings::Settings::load(&data_dir);
             app.manage(Shared::new(settings, data_dir.clone()));
 
             let icon_png = data_dir.join("notification-icon.png");
@@ -63,7 +60,6 @@ fn main() {
             tray::create(&handle)?;
             icons::apply(&handle);
             updater::start(&handle);
-            migrate::retire_electron(&handle);
             system::set_launch_at_login(shared(&handle).settings().bool("launchAtLogin"));
             Ok(())
         })
