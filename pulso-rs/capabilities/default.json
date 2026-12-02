@@ -1,0 +1,38 @@
+{
+  "identifier": "pulso",
+  "description": "WhatsApp Web may call Pulso's own commands and drag the window; nothing else.",
+  "windows": [
+    "main"
+  ],
+  "remote": {
+    "urls": [
+      "https://web.whatsapp.com",
+      "https://web.whatsapp.com/*"
+    ]
+  },
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "allow-shell-state",
+    "allow-window-control",
+    "allow-zoom",
+    "allow-toggle-fullscreen",
+    "allow-hide-window",
+    "allow-quit-app",
+    "allow-devtools",
+    "allow-page-focus",
+    "allow-page-notified",
+    "allow-update-state",
+    "allow-update-action",
+    "allow-options",
+    "allow-set-option",
+    "allow-set-gpu",
+    "allow-set-language",
+    "allow-page-action",
+    "allow-save-theme",
+    "allow-icon-info-cmd",
+    "allow-save-icon",
+    "allow-save-icon-file",
+    "allow-open-external"
+  ]
+}

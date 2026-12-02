@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-page-notified"
+description = "Enables the page_notified command without any pre-configured scope."
+commands.allow = ["page_notified"]
+
+[[permission]]
+identifier = "deny-page-notified"
+description = "Denies the page_notified command without any pre-configured scope."
+commands.deny = ["page_notified"]

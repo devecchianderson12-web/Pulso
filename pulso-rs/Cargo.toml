@@ -1,0 +1,30 @@
+[package]
+name = "pulso"
+version = "3.0.0-alpha.1"
+description = "Pulso: tu WhatsApp, en tu estilo (Rust + Tauri)"
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico", "devtools"] }
+tauri-plugin-single-instance = "2"
+tauri-winrt-notification = "0.7"
+serde_json = "1"
+png = "0.17"
+rfd = "0.15"
+open = "5"
+winreg = "0.55"
+base64 = "0.22"
+ureq = { version = "2", features = ["json"] }
+sha2 = "0.10"
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_UI_Shell"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
