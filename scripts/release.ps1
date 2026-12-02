@@ -1,21 +1,20 @@
-# Publica una nueva versión: compila, sube el código a GitHub, crea el release con solo el
-# instalador y la versión portable, y después publica updates/latest.yml en el repositorio,
-# que es lo que leen las copias instaladas para actualizarse.
+# Publishes a new version of Pulso (Rust): builds the installer and the portable .exe, pushes the
+# code to main with the tag vX.Y.Z, creates the GitHub release with exactly those two files, and
+# last updates updates/latest.yml, which Pulso 2.x (Electron) copies read to move to the new version.
 #
-#   .\scripts\release.ps1 -Version 1.5.0 -Notes "Qué cambió"
+#   .\scripts\release.ps1 -Version 3.0.1 -Notes "Qué cambió"
 #
-# Usa la credencial de GitHub que Git ya tiene guardada en este equipo.
+# Needs Rust, Node (for the Tauri CLI) and the GitHub CLI signed in (gh auth status).
 param(
   [Parameter(Mandatory = $true)][string]$Version,
-  [string]$Notes = '',
-  # NSIS falla con rutas de más de 260 caracteres, así que se compila en una carpeta corta.
-  [string]$BuildDir = "$env:USERPROFILE\wdsrc\build"
+  [string]$Notes = ''
 )
 $ErrorActionPreference = 'Stop'
-$Owner = 'devecchianderson12-web'
-$Repo = 'Pulso'
+$Repo = 'devecchianderson12-web/Pulso'
 $Root = Split-Path -Parent $PSScriptRoot
+$App = Join-Path $Root 'pulso-rs'
 $Tag = "v$Version"
+$Utf8 = New-Object System.Text.UTF8Encoding $false
 
 function Invoke-Checked([scriptblock]$Block, [string]$What) {
   & $Block
@@ -24,34 +23,24 @@ function Invoke-Checked([scriptblock]$Block, [string]$What) {
 
 Set-Location $Root
 
-Write-Host "1/6 Versión $Version"
-$current = (Get-Content package.json -Raw | ConvertFrom-Json).version
-if ($current -ne $Version) { Invoke-Checked { npm version $Version --no-git-tag-version | Out-Null } 'npm version' }
+Write-Host "1/5 Versión $Version"
+$conf = Join-Path $App 'tauri.conf.json'
+[IO.File]::WriteAllText($conf, ((Get-Content $conf -Raw) -replace '"version":\s*"[^"]+"', "`"version`": `"$Version`""), $Utf8)
+$cargo = Join-Path $App 'Cargo.toml'
+[IO.File]::WriteAllText($cargo, ((Get-Content $cargo -Raw) -replace '(?m)^version = "[^"]+"', "version = `"$Version`""), $Utf8)
 
-Write-Host "2/6 Copiando a $BuildDir"
-New-Item -ItemType Directory -Force $BuildDir | Out-Null
-robocopy $Root $BuildDir /MIR /XD node_modules dist .git /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'Falló la copia a la carpeta de compilación' }
-$lockHash = (Get-FileHash "$BuildDir\package-lock.json").Hash
-$stamp = "$BuildDir\node_modules\.lock-hash"
-if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $lockHash) {
-  Push-Location $BuildDir
-  Invoke-Checked { npm ci --no-audit --no-fund } 'npm ci'
-  Pop-Location
-  Set-Content $stamp $lockHash
-}
-
-Write-Host '3/6 Compilando instalador'
-Push-Location $BuildDir
-Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue
-Invoke-Checked { npm run dist } 'electron-builder'
+Write-Host '2/5 Compilando instalador y portable'
+Push-Location $App
+Invoke-Checked { npx --yes '@tauri-apps/cli@2' build } 'tauri build'
 Pop-Location
-$dist = "$BuildDir\dist"
-$setup = "$dist\Pulso-Setup-$Version.exe"
-$portable = "$dist\Pulso-Portable-$Version.exe"
-foreach ($a in $setup, $portable, "$dist\latest.yml") { if (-not (Test-Path $a)) { throw "No se generó $a" } }
+$out = Join-Path $App 'dist-local'
+New-Item -ItemType Directory -Force $out | Out-Null
+$setup = Join-Path $out "Pulso-Setup-$Version.exe"
+$portable = Join-Path $out "Pulso-Portable-$Version.exe"
+Copy-Item (Get-ChildItem (Join-Path $App 'target\release\bundle\nsis\*-setup.exe') | Sort-Object LastWriteTime | Select-Object -Last 1).FullName $setup -Force
+Copy-Item (Join-Path $App 'target\release\pulso.exe') $portable -Force
 
-Write-Host '4/6 Subiendo el código'
+Write-Host '3/5 Subiendo el código'
 Invoke-Checked { git add -A } 'git add'
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) { Invoke-Checked { git commit -q -m "Versión $Version" } 'git commit' }
@@ -59,48 +48,38 @@ Invoke-Checked { git tag -f $Tag } 'git tag'
 Invoke-Checked { git push origin HEAD:main } 'git push'
 Invoke-Checked { git push -f origin $Tag } 'git push tag'
 
-Write-Host '5/6 Creando el release'
-$cred = "protocol=https`nhost=github.com`n`n" | git credential fill
-$token = ($cred | Where-Object { $_ -like 'password=*' }) -replace '^password=', ''
-if (-not $token) { throw 'No hay credencial de GitHub guardada en Git' }
-$headers = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
-$api = "https://api.github.com/repos/$Owner/$Repo"
+Write-Host '4/5 Creando el release'
 if (-not $Notes) { $Notes = "Pulso $Version" }
-$body = @{
-  tag_name = $Tag; name = "Pulso $Version"; target_commitish = 'main'
-  body = "$Notes`n`n**Descargas:** ``Pulso-Setup-$Version.exe`` (instalador, se actualiza solo) o ``Pulso-Portable-$Version.exe`` (portable)."
-} | ConvertTo-Json
-try {
-  $release = Invoke-RestMethod "$api/releases/tags/$Tag" -Headers $headers
-  Write-Host "  El release $Tag ya existe; se reemplazan sus archivos."
-} catch {
-  $release = Invoke-RestMethod -Method Post "$api/releases" -Headers $headers `
-    -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8'
-}
-# El release solo lleva el instalador y la portable: cualquier otro archivo se borra.
-foreach ($old in $release.assets) {
-  Invoke-RestMethod -Method Delete "$api/releases/assets/$($old.id)" -Headers $headers | Out-Null
-}
-$upload = $release.upload_url -replace '\{.*\}', ''
-foreach ($file in $setup, $portable) {
-  $name = Split-Path $file -Leaf
-  Write-Host "  Subiendo $name"
-  Invoke-RestMethod -Method Post "$upload`?name=$name" -Headers $headers -InFile $file `
-    -ContentType 'application/octet-stream' -TimeoutSec 1800 | Out-Null
+$body = "$Notes`n`n**Descargas:** ``Pulso-Setup-$Version.exe`` (instalador, se actualiza solo) o ``Pulso-Portable-$Version.exe`` (portable, también se actualiza sola).`n`nLas versiones hechas con Electron están en el release **Pulso-Electron**."
+gh release view $Tag -R $Repo *> $null
+if ($LASTEXITCODE -eq 0) {
+  Invoke-Checked { gh release upload $Tag $setup $portable -R $Repo --clobber } 'gh release upload'
+} else {
+  Invoke-Checked { gh release create $Tag $setup $portable -R $Repo --title "Pulso $Version" --notes $body --latest } 'gh release create'
 }
 
-# Se publica al final, cuando el instalador ya se puede descargar: si no, las copias instaladas
-# verían la versión nueva antes de que exista su archivo.
-Write-Host '6/6 Publicando el aviso de actualización (updates/latest.yml)'
-$setupUrl = "https://github.com/$Owner/$Repo/releases/download/$Tag/Pulso-Setup-$Version.exe"
-$yml = (Get-Content "$dist\latest.yml" -Raw) -replace "(?m)^(\s*-?\s*url:\s*).*$", "`${1}$setupUrl" `
-  -replace "(?m)^path:\s*.*$", "path: $setupUrl"
-New-Item -ItemType Directory -Force "$Root\updates" | Out-Null
-[IO.File]::WriteAllText("$Root\updates\latest.yml", $yml)
+# Published last, once the installer can be downloaded: otherwise Pulso 2.x copies would see the
+# new version before its file exists. electron-updater checks the SHA-512 and size given here.
+Write-Host '5/5 Aviso de actualización para Pulso 2.x (updates/latest.yml)'
+$bytes = [IO.File]::ReadAllBytes($setup)
+$sha512 = [Convert]::ToBase64String([Security.Cryptography.SHA512]::Create().ComputeHash($bytes))
+$url = "https://github.com/$Repo/releases/download/$Tag/Pulso-Setup-$Version.exe"
+$yml = @"
+version: $Version
+files:
+  - url: $url
+    sha512: $sha512
+    size: $($bytes.Length)
+path: $url
+sha512: $sha512
+releaseDate: '$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'))'
+"@
+New-Item -ItemType Directory -Force (Join-Path $Root 'updates') | Out-Null
+[IO.File]::WriteAllText((Join-Path $Root 'updates\latest.yml'), $yml + "`n", $Utf8)
 Invoke-Checked { git add updates/latest.yml } 'git add latest.yml'
 git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {
   Invoke-Checked { git commit -q -m "Publicar actualización $Version" } 'git commit latest.yml'
   Invoke-Checked { git push origin HEAD:main } 'git push latest.yml'
 }
-Write-Host "Listo: $($release.html_url)"
+Write-Host "Listo: https://github.com/$Repo/releases/tag/$Tag"

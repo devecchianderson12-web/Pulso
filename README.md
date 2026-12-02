@@ -8,72 +8,53 @@
 
 ---
 
-Pulso es un cliente de escritorio **no oficial** de WhatsApp para Windows. Ejecuta el cliente
-oficial de **WhatsApp Web** dentro de Electron, así que tiene todas sus funciones y se mantiene al
-día. Encima le añade integración con Windows y un diseño propio. No está afiliado a WhatsApp ni a Meta.
+Pulso es un cliente de escritorio **no oficial** de WhatsApp para Windows. Ejecuta el cliente oficial de
+**WhatsApp Web** y le agrega integración con Windows y un diseño propio. No está afiliado a WhatsApp ni a Meta.
+
+Desde la **3.0** está escrito en **Rust** (Tauri 2 + WebView2, el motor web que ya trae Windows): el
+instalador pesa unos 2,5 MB y la portable unos 8 MB (antes, 86 MB cada uno), y usa menos memoria.
+Las versiones anteriores, hechas con Electron, están en el release
+[Pulso-Electron](https://github.com/devecchianderson12-web/Pulso/releases/tag/pulso-electron) y su
+código en la rama `pulso-electron`. Las copias de la 2.x se actualizan solas a la 3.0.
 
 ## Funciones
 
-- **Diseño Pulso:** tema oscuro verde, barra de título integrada con el logo y contador de no leídos,
-  chats redondeados y transiciones suaves.
-- **Ligero y fluido:** Pulso no trabaja en cada tecla ni al desplazarte; solo hace un
-  mantenimiento breve cuando la página está inactiva. Si la GPU falla al arrancar, sigue sin
-  ella. Se puede cambiar en **Ajustes de Pulso → Aceleración por GPU** y en la bandeja.
-- **Temas:** Pulso, Estilo Telegram, Comunidad, Estilo Discord, Lava, Neón, Panel turquesa,
-  Cromo rojo, Cromo púrpura, Cromo celeste, Luna azul, Consola retro, Y2K lavanda, Aero natural,
-  Colinas, Neumórfico, Cristal, Píldora, Vidrio azul, Coral nocturno, Esmeralda, Violeta y Marino, en el botón **Temas** de la barra lateral. Ahí también se cambia el icono: variantes de color, un color o degradado propio en cualquier dirección, o un archivo .ico del equipo. El icono cambia también en los accesos directos del escritorio, del menú Inicio y de la barra de tareas. También llegan a las pantallas
-  de contraseña y de código QR. Cambian
-  la disposición y las formas de la interfaz, no solo los colores.
-- **Animaciones** al enviar y recibir mensajes, cambiar de chat y abrir menús.
-- **Todo WhatsApp Web:** chats, grupos, comunidades, canales, estados, archivos, notas de voz,
-  stickers, encuestas, búsqueda y archivados.
-- Notificaciones nativas de Windows. Al hacer clic se abre el chat.
-- Contador de no leídos en la bandeja y en la barra de tareas, con parpadeo al llegar mensajes.
-- Cerrar a la bandeja, iniciar con Windows, iniciar minimizado y una sola instancia.
-- La sesión se queda guardada: el QR se escanea solo una vez.
-- Corrector ortográfico en varios idiomas, con sugerencias en el menú contextual. Se puede
-  apagar en **Perfil → Ajustes de Pulso**.
-- **Actualizaciones automáticas:** al publicarse una versión aparece un aviso al pie de la lista
-  de chats con **Actualizar** y **Más tarde**. También está en **Perfil → Ajustes de Pulso → Buscar
-  actualizaciones…** y en la bandeja.
-- **Modo ligero automático:** si el equipo no tiene GPU utilizable (dibujo por CPU), Pulso
-  desactiva los efectos más costosos.
-- Sin avisos para descargar otras apps de WhatsApp.
-- Los enlaces se abren en tu navegador. Las descargas usan el diálogo "Guardar como" y muestran
-  el progreso en la barra de tareas.
-- Atajos: Ctrl + = / - / 0 (zoom), F11 (pantalla completa), Ctrl+R (recargar), Ctrl+W (ocultar)
-  y Ctrl+Q (salir).
-
-**Limitación:** WhatsApp Web no tiene llamadas de voz ni videollamadas, así que Pulso tampoco.
-
-**Tema:** el diseño Pulso se aplica con el tema oscuro de WhatsApp. Pulso lo activa por defecto,
-salvo que en WhatsApp hayas elegido el tema claro a mano (Ajustes → Chats → Tema → Predeterminado
-del sistema).
+- **Temas** que transforman toda la interfaz, no solo los colores: Pulso, Estilo Telegram, Comunidad,
+  Estilo Discord, Lava, Neón, Cromo rojo/púrpura/celeste, Luna azul, Consola retro, Y2K lavanda, Aero
+  natural, Colinas, Neumórfico, Cristal, Píldora, Vidrio azul, Coral nocturno, Esmeralda, Violeta y Marino.
+  Cada uno con su propia barra de título. Se cambian al instante, sin recargar WhatsApp.
+- **Ícono a elección:** variantes, color o degradado propio, o un `.ico`; también en la bandeja, la
+  barra de tareas y los accesos directos.
+- Notificaciones de Windows (al tocarlas se abre el chat), contador de no leídos en la bandeja y en la
+  barra de tareas, parpadeo al llegar mensajes.
+- Bandeja del sistema, cerrar a la bandeja, iniciar con Windows o minimizado, una sola instancia.
+- Descargas con "Guardar como" y progreso en la barra de tareas.
+- Llamadas: cámara, micrófono y compartir pantalla (elegís qué ventana o pantalla compartir).
+- Corrector ortográfico (en el idioma de Windows) y menú del clic derecho en español.
+- **Actualizaciones automáticas** con aviso dentro de Pulso; también la versión portable se actualiza sola.
+- Atajos: Ctrl + = / - / 0 (zoom), F11 (pantalla completa), Ctrl+R (recargar), Ctrl+W (ocultar), Ctrl+Q (salir).
 
 ## Desarrollo
 
-```bash
-npm install
-npm start
-```
-
-El icono se dibuja con formas vectoriales en `src/icons.js`. Tras cambiarlo, regenera
-`assets/icon.ico` (todos los tamaños de Windows) y `assets/icon.png` con:
-
-```bash
-node scripts/make-icons.js
-```
-
-## Publicar una versión nueva
+Código en `pulso-rs/` (Rust) y `pulso-rs/web/` (lo que corre dentro de WhatsApp Web: temas, panel,
+barra de título). Detalles de la arquitectura en `docs/rust/`.
 
 ```powershell
-.\scripts\release.ps1 -Version 1.3.0 -Notes "Qué cambió"
+cd pulso-rs
+cargo run
 ```
 
-El script sube la versión, compila en una carpeta de ruta corta (NSIS falla con rutas de más de
-260 caracteres) y sube el código a `main` con la etiqueta `v1.3.0`. Después crea el release en
-GitHub con solo el instalador y la versión portable, y al final publica `updates/latest.yml` en
-el repositorio, que es lo que leen las copias instaladas para actualizarse. Las copias
-instaladas lo detectan solas (al arrancar y cada 4 horas) y se actualizan al pulsar **Actualizar**.
+Cada tema es un archivo en `pulso-rs/web/pulso/themes/`; las zonas de WhatsApp que usan los temas están
+nombradas una sola vez en `pulso-rs/web/pulso/core/slots.js`.
+
+## Publicar una versión
+
+```powershell
+.\scripts\release.ps1 -Version 3.0.1 -Notes "Qué cambió"
+```
+
+Compila el instalador y la portable, sube el código a `main` con la etiqueta, crea el release con esos
+dos archivos y al final actualiza `updates/latest.yml` (lo que leen las copias de la 2.x para pasarse a
+la versión nueva). Las copias de la 3.x leen los releases directamente.
 
 Licencia: GPL-3.0-or-later.
