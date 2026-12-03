@@ -18,7 +18,8 @@ unos 2,5 MB y la portable unos 8 MB.
 
 - **Temas** que transforman toda la interfaz, no solo los colores: Pulso, Estilo Telegram, Comunidad,
   Estilo Discord, Lava, Neón, Cromo rojo/púrpura/celeste, Luna azul, Consola retro, Y2K lavanda, Aero
-  natural, Colinas, Neumórfico, Cristal, Píldora, Vidrio azul, Coral nocturno, Esmeralda, Violeta y Marino.
+  natural, Colinas, Neumórfico, Cristal, Píldora, Vidrio azul, Coral nocturno, Esmeralda, Violeta, Marino,
+  Vidrio neón y Cian.
   Cada uno con su propia barra de título. Se cambian al instante, sin recargar WhatsApp.
 - **Ícono a elección:** variantes, color o degradado propio, o un `.ico`; también en la bandeja, la
   barra de tareas y los accesos directos.

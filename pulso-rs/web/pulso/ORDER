@@ -21,6 +21,8 @@ themes/coral.js
 themes/emerald.js
 themes/violet.js
 themes/navy.js
+themes/glow.js
+themes/cyan.js
 titlebar/titlebar.js
 core/engine.js
 core/promos.js

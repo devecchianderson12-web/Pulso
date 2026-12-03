@@ -26,3 +26,14 @@
   const RAIL_ACTIVE_ICON = '[data-testid="navbar-primary-section"] [aria-pressed="true"] svg, [data-testid="navbar-primary-section"] [data-navbar-item-selected="true"] svg';
   const TAB_ON = '[role="tab"][aria-selected="true"]';
   const OUT_BUBBLE = '.message-out [data-testid="msg-container"] > div:first-of-type';
+  // Menus (chat menu, attach menu…): the painted box is the menu's first child.
+  const MENU = '[role="menu"] > div:first-child';
+  const MENU_ITEM = '[role="menu"] [role="menuitem"]';
+  const DIALOG = '[role="dialog"]';
+  // Profile pictures only (emoji in text are images too).
+  const AVATAR = '#pane-side [data-testid="cell-frame-container"] > div:first-child img, [data-testid="conversation-header-avatar"] img';
+  const UNREAD = '[data-testid="icon-unread-count"]';
+  // Round icon buttons: list header (new chat, menu) and chat header (call, search, menu).
+  const HEADER_BUTTONS = '.two > div > header[data-testid="chatlist-header"] button, header[data-testid="conversation-header"] button:not([data-testid="conversation-info-header-button"])';
+  const COMPOSER_BUTTONS = '#main footer button';
+  const SEND_BUTTON = '#main footer button[aria-label="Mensaje de voz"], #main footer button[aria-label="Enviar"]';
