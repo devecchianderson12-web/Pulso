@@ -1,6 +1,6 @@
 [package]
 name = "pulso"
-version = "3.0.0"
+version = "3.0.1"
 description = "Pulso: tu WhatsApp, en tu estilo (Rust + Tauri)"
 license = "GPL-3.0-or-later"
 edition = "2021"
