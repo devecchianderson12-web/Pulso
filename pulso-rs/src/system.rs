@@ -1,7 +1,7 @@
 // Windows integration: notifications, links, start with Windows and shortcut icons.
 use std::os::windows::process::CommandExt;
-use std::path::Path;
-use tauri_winrt_notification::{Duration, Sound, Toast};
+use std::path::{Path, PathBuf};
+use tauri_winrt_notification::{Duration, IconCrop, Sound, Toast};
 
 pub const AUMID: &str = "com.pulso.desktop";
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -42,10 +42,73 @@ pub fn register_app_id(icon_png: &Path) {
     }
 }
 
-/// A Windows notification. `on_click` runs when the user clicks it.
-pub fn toast(title: &str, body: &str, silent: bool, on_click: impl FnMut() + Send + 'static) {
+fn avatar_name(key: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(key.as_bytes()))
+}
+
+/// The photo already saved (as PNG) for the notification picture `key`, if any.
+pub fn cached_avatar(dir: &Path, key: &str) -> Option<PathBuf> {
+    Some(dir.join(format!("{}.png", avatar_name(key)))).filter(|f| f.is_file())
+}
+
+/// Saves the sender's photo of a WhatsApp notification (`uri`: a data: or https URL) as a local
+/// file the Windows notification can show, cached in `dir` under `key` (the picture's address in
+/// WhatsApp). None when there's no usable picture.
+pub fn avatar(dir: &Path, key: &str, uri: &str) -> Option<PathBuf> {
+    use base64::Engine;
+    use std::io::Read;
+    const MAX: u64 = 2 * 1024 * 1024;
+    if let Some(file) = cached_avatar(dir, key) {
+        return Some(file);
+    }
+    let name = avatar_name(key);
+    let bytes = if let Some(data) = uri.strip_prefix("data:") {
+        let (meta, payload) = data.split_once(',')?;
+        if !meta.starts_with("image/") || !meta.ends_with(";base64") {
+            return None;
+        }
+        base64::engine::general_purpose::STANDARD.decode(payload).ok()?
+    } else if uri.starts_with("https://") {
+        let resp = ureq::get(uri).set("User-Agent", "Pulso").timeout(std::time::Duration::from_secs(5)).call().ok()?;
+        if !resp.content_type().starts_with("image/") {
+            return None;
+        }
+        let mut buf = Vec::new();
+        resp.into_reader().take(MAX).read_to_end(&mut buf).ok()?;
+        buf
+    } else {
+        return None;
+    };
+    if bytes.len() as u64 >= MAX {
+        return None;
+    }
+    // Windows notifications show PNG, JPEG and GIF pictures.
+    let ext = match bytes.get(..4)? {
+        [0x89, b'P', b'N', b'G'] => "png",
+        [0xFF, 0xD8, 0xFF, _] => "jpg",
+        [b'G', b'I', b'F', b'8'] => "gif",
+        _ => return None,
+    };
+    // A small cache: start over once it holds many photos.
+    if std::fs::read_dir(dir).map(|d| d.count() > 300).unwrap_or(false) {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    let _ = std::fs::create_dir_all(dir);
+    let file = dir.join(format!("{name}.{ext}"));
+    std::fs::write(&file, &bytes).ok()?;
+    Some(file)
+}
+
+/// A Windows notification, with a round picture when `icon` is given. `on_click` runs when the
+/// user clicks it.
+pub fn toast(title: &str, body: &str, icon: Option<&Path>, silent: bool, on_click: impl FnMut() + Send + 'static) {
     let mut on_click = on_click;
-    let result = Toast::new(AUMID)
+    let mut toast = Toast::new(AUMID);
+    if let Some(icon) = icon {
+        toast = toast.icon(icon, IconCrop::Circular, title);
+    }
+    let result = toast
         .title(title)
         .text1(body)
         .sound(if silent { None } else { Some(Sound::Default) })

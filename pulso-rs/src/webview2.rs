@@ -10,7 +10,7 @@ use tauri::{AppHandle, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     take_pwstr, BytesReceivedChangedEventHandler, ContainsFullScreenElementChangedEventHandler,
-    ContextMenuRequestedEventHandler, DownloadStartingEventHandler, NotificationReceivedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, ContextMenuRequestedEventHandler, DownloadStartingEventHandler, NotificationReceivedEventHandler,
     PermissionRequestedEventHandler, ProcessFailedEventHandler, SetPermissionStateCompletedHandler,
     StateChangedEventHandler,
 };
@@ -100,6 +100,7 @@ unsafe fn permissions(core: &ICoreWebView2) {
 unsafe fn notifications(app: &AppHandle, core: &ICoreWebView2) {
     let Ok(core24) = core.cast::<ICoreWebView2_24>() else { return };
     let app = app.clone();
+    let core = core.clone();
     let mut next_id = 0u64;
     let handler = NotificationReceivedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else { return Ok(()) };
@@ -123,18 +124,58 @@ unsafe fn notifications(app: &AppHandle, core: &ICoreWebView2) {
         });
         let _ = note.ReportShown();
         taskbar::flash(&app);
+        // In Temp: Windows notifications can't read pictures from every folder (Roaming fails).
+        let avatars = std::env::temp_dir().join("Pulso-avatars");
+        let icon_uri = pwstr(|p| note.IconUri(p));
+        let (dir, key) = (avatars.clone(), icon_uri.clone());
         let click_app = app.clone();
-        system::toast(&title, &body, silent, move || {
-            let inner = click_app.clone();
-            let _ = click_app.run_on_main_thread(move || {
-                crate::window::show(&inner);
-                NOTIFICATIONS.with(|m| {
-                    if let Some(note) = m.borrow_mut().remove(&id) {
-                        let _ = unsafe { note.ReportClicked() };
-                    }
+        // Shows the notification with the photo `source` (a data: or https URL) of `icon_uri`. The
+        // photo may have to be downloaded: done off the UI thread.
+        let show = move |source: String| {
+            std::thread::spawn(move || {
+                let icon = system::avatar(&dir, &key, &source).or_else(|| system::avatar(&dir, &key, &key));
+                system::toast(&title, &body, icon.as_deref(), silent, move || {
+                    let inner = click_app.clone();
+                    let _ = click_app.run_on_main_thread(move || {
+                        crate::window::show(&inner);
+                        NOTIFICATIONS.with(|m| {
+                            if let Some(note) = m.borrow_mut().remove(&id) {
+                                let _ = unsafe { note.ReportClicked() };
+                            }
+                        });
+                    });
                 });
             });
-        });
+        };
+        if icon_uri.is_empty() || system::cached_avatar(&avatars, &icon_uri).is_some() {
+            show(String::new());
+        } else {
+            // Windows notifications don't show every picture WhatsApp uses (progressive JPEG, blob:
+            // URLs): the page redraws the photo as a PNG data: URL, like WhatsApp does for its own.
+            let expr = format!(
+                "new Promise(ok => {{ const i = new Image(); i.crossOrigin = 'anonymous';                  i.onload = () => {{ try {{ const s = Math.min(192, i.naturalWidth || 192), c = document.createElement('canvas');                  c.width = c.height = s; const k = Math.max(s / i.naturalWidth, s / i.naturalHeight), w = i.naturalWidth * k, h = i.naturalHeight * k;                  c.getContext('2d').drawImage(i, (s - w) / 2, (s - h) / 2, w, h); ok(c.toDataURL('image/png')); }} catch (e) {{ ok(''); }} }};                  i.onerror = () => ok(''); setTimeout(() => ok(''), 4000); i.src = {}; }})",
+                serde_json::to_string(&icon_uri).unwrap_or_default()
+            );
+            let params = HSTRING::from(json!({ "expression": expr, "awaitPromise": true, "returnByValue": true }).to_string());
+            let method = HSTRING::from("Runtime.evaluate");
+            let show = std::rc::Rc::new(std::cell::Cell::new(Some(show)));
+            let pending = show.clone();
+            let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |_, result| {
+                let uri = serde_json::from_str::<serde_json::Value>(&result)
+                    .ok()
+                    .and_then(|v| v["result"]["value"].as_str().map(str::to_owned))
+                    .unwrap_or_default();
+                if let Some(show) = pending.take() {
+                    show(uri);
+                }
+                Ok(())
+            }));
+            if core.CallDevToolsProtocolMethod(PCWSTR(method.as_ptr()), PCWSTR(params.as_ptr()), &done).is_err() {
+                if let Some(show) = show.take() {
+                    show(String::new());
+                }
+            }
+        }
         Ok(())
     }));
     let mut token = 0i64;
@@ -198,7 +239,7 @@ unsafe fn downloads(app: &AppHandle, core: &ICoreWebView2) {
             if s == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
                 let name = file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                 let shown = file.clone();
-                system::toast("Descarga completada", &name, false, move || system::show_in_folder(&shown));
+                system::toast("Descarga completada", &name, None, false, move || system::show_in_folder(&shown));
             }
             Ok(())
         }));
